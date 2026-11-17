@@ -177,6 +177,51 @@ return {
         -- "pyright",
       })
 
+      -- `<leader>ci` needs two separate ts_ls code actions. The second request
+      -- is made only after the first edit is applied, so it operates on the
+      -- updated buffer instead of stale positions.
+      local function apply_ts_code_action(client, bufnr, kind, done, attempt)
+        attempt = attempt or 0
+        local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+        params.context = { only = { kind }, diagnostics = {} }
+
+        client:request('textDocument/codeAction', params, function(err, actions)
+          local action = not err and actions and actions[1]
+
+          -- ts_ls returns a skeleton action with no edit until its own
+          -- diagnostics are ready. Retry briefly instead of silently doing
+          -- nothing when the key is pressed right after opening a file.
+          if action and not action.edit and not action.command
+              and not action.disabled and attempt < 6 then
+            vim.defer_fn(function()
+              apply_ts_code_action(client, bufnr, kind, done, attempt + 1)
+            end, 250)
+            return
+          end
+
+          if action and action.edit then
+            vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+          elseif action and action.command then
+            client:exec_cmd(action.command, { bufnr = bufnr }, done)
+            return
+          end
+          if done then done() end
+        end, bufnr)
+      end
+
+      local function add_and_clean_imports(bufnr)
+        local client = vim.iter(vim.lsp.get_clients({ bufnr = bufnr })):find(function(c)
+          return c.name == 'ts_ls' or c.name == 'vtsls'
+        end)
+        if not client then return end
+
+        -- 'source.organizeImports.ts' only sorts/combines in ts_ls 5.x;
+        -- removal is its own action.
+        apply_ts_code_action(client, bufnr, 'source.addMissingImports.ts', function()
+          apply_ts_code_action(client, bufnr, 'source.removeUnusedImports.ts')
+        end)
+      end
+
       vim.api.nvim_create_autocmd('LspAttach', {
         callback = function(args)
           local bufnr = args.buf
@@ -201,16 +246,10 @@ return {
           vim.keymap.set('n', '<leader>cr', vim.lsp.buf.rename, opts("LSP: Rename symbol"))
           vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, opts("LSP: Code action"))
 
-          -- Apply the "add all missing imports" source action from ts_ls
+          -- Add missing imports, then organize/remove unused ones in one press
           vim.keymap.set('n', '<leader>ci', function()
-            vim.lsp.buf.code_action({
-              context = {
-                only = { 'source.addMissingImports.ts' },
-                diagnostics = {},
-              },
-              apply = true,
-            })
-          end, opts("LSP: Add missing imports"))
+            add_and_clean_imports(bufnr)
+          end, opts("LSP: Add missing + remove unused imports"))
           vim.keymap.set('n', '<leader>cs', vim.lsp.buf.workspace_symbol, opts("LSP: Workspace symbol"))
           vim.keymap.set('n', '<leader>cf', vim.lsp.buf.format, opts("LSP: Format code"))
 
