@@ -75,8 +75,9 @@ export PATH="$HOME/code/doomemacs/bin/:$PATH"
 alias doom="doom emacs -nw"
 
 wlog() {
-    echo "$(date +%H:%M), " >> "$HOME/notas/to-do/sitana/log/$(date +%F).csv"
-    vim "$HOME/notas/to-do/sitana/log/$(date +%F).csv"
+    LOG_FILE="$HOME/notas/to-do/work/sitana/log/$(date +%F).csv"
+    echo "$(date +%H:%M), " >> "$LOG_FILE"
+    vim "$LOG_FILE"
 }
 
 # disable terminal freezing with ctrl + s, allowing to do a forward-search-history with ctrl + s
