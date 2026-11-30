@@ -74,6 +74,9 @@ alias nvchad='XDG_CONFIG_HOME=~/code/NvChad XDG_DATA_HOME=/tmp/nvchad-data XDG_C
 export PATH="$HOME/code/doomemacs/bin/:$PATH"
 alias doom="doom emacs -nw"
 
+export PATH="$HOME/.local/bin:$PATH"
+
+
 wlog() {
     LOG_FILE="$HOME/notas/to-do/work/sitana/log/$(date +%F).csv"
     echo "$(date +%H:%M), " >> "$LOG_FILE"
