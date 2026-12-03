@@ -22,7 +22,7 @@ export GRADLE_USER_HOME="$XDG_DATA_HOME/gradle"
 export NODE_REPL_HISTORY="$XDG_STATE_HOME/node_repl_history"
 export NPM_CONFIG_USERCONFIG="$XDG_CONFIG_HOME/npm/npmrc"
 export BUN_INSTALL="$XDG_DATA_HOME/bun"
-export BUN_INSTALL_CACHE_DIR="/tmp/bun-cache"
+export BUN_INSTALL_CACHE_DIR="$XDG_CACHE_HOME/bun"
 export NVM_DIR="$XDG_DATA_HOME/nvm"
 export CARGO_HOME="$XDG_DATA_HOME/cargo"
 export RUSTUP_HOME="$XDG_DATA_HOME/rustup"
@@ -35,7 +35,13 @@ export PGSERVICEFILE="$XDG_CONFIG_HOME/pg/pg_service.conf"
 export DOOMDIR="$XDG_CONFIG_HOME/doom"
 export SDKMAN_DIR="$XDG_DATA_HOME/sdkman"
 
-export PATH="$BUN_INSTALL/bin:$PATH"
+add_to_path() {
+    case ":$PATH:" in
+        *":$1:"*) ;; # Already in PATH, do nothing
+        *) export PATH="$1:$PATH" ;; # Not in PATH, prepend it
+    esac
+}
+add_to_path "$BUN_INSTALL/bin"
 
 # source /usr/share/nvm/nvm.sh
 # source /usr/share/nvm/bash_completion
@@ -61,7 +67,8 @@ alias ls='ls --color=auto --group-directories-first'
 alias grep='grep --color=auto'
 
 # ! vi --version &> /dev/null && alias vi='vim'
-! view --version &> /dev/null && alias view='vim -R'
+! command -v view &> /dev/null && alias view='vim -R'
+
 
 alias nview='nvim -R'
 
@@ -71,11 +78,10 @@ alias lunarvim='nvim -u ~/code/LunarVim/init.lua'
 alias lazyvim='XDG_CONFIG_HOME=~/code/LazyVim/ XDG_DATA_HOME=/tmp/lazyvim-data XDG_CACHE_HOME=/tmp/lazyvim-cache nvim'
 alias nvchad='XDG_CONFIG_HOME=~/code/NvChad XDG_DATA_HOME=/tmp/nvchad-data XDG_CACHE_HOME=/tmp/nvchad-cache nvim'
 
-export PATH="$HOME/code/doomemacs/bin/:$PATH"
+add_to_path "$HOME/code/doomemacs/bin"
 alias doom="doom emacs -nw"
 
-export PATH="$HOME/.local/bin:$PATH"
-
+add_to_path "$HOME/.local/bin"
 
 wlog() {
     LOG_FILE="$HOME/notas/to-do/work/sitana/log/$(date +%F).csv"
@@ -83,11 +89,17 @@ wlog() {
     vim "$LOG_FILE"
 }
 
-# disable terminal freezing with ctrl + s, allowing to do a forward-search-history with ctrl + s
-stty -ixon
+# disable terminal freezing with ctrl + s in interactive sessions
+# allowing to do a forward-search-history with ctrl + s
+[[ $- == *i* ]] && stty -ixon
 
-eval $(keychain --eval --quiet --absolute --dir "$XDG_RUNTIME_DIR"/keychain)
+_load_sdkman() {
+    unset -f sdk java gradle mvn kotlin _load_sdkman 2>/dev/null
+    [[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
+}
+for cmd in sdk java gradle mvn kotlin; do
+    eval "$cmd() { _load_sdkman; $cmd \"\$@\"; }"
+done
 
-[[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
 
 export MOSH_ESCAPE_KEY=$'\x11'
