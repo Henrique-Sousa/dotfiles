@@ -1,19 +1,21 @@
 [user]
-  name = Henrique-Sousa
-  email = 29417378+Henrique-Sousa@users.noreply.github.com
+    name = Henrique-Sousa
+    email = 29417378+Henrique-Sousa@users.noreply.github.com
 
 [diff]
-  tool = vimdiff
+    tool = vimdiff
 
 [difftool]
-  prompt = false
+    prompt = false
 
 [alias]
-  a = add
-  s = status
-  c = commit
-  p = push
-  dt = difftool
+    a = add
+    s = status
+    c = commit
+    p = push
+    dt = difftool
+    b = branch
+    sw = switch
 
 [credential]
 	helper = cache --timeout=86400
