@@ -13,6 +13,7 @@
     s = status
     c = commit
     p = push
+    d = diff
     dt = difftool
     b = branch
     sw = switch
