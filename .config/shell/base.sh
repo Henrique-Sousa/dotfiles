@@ -63,6 +63,12 @@ export LESS
 
 export LC_COLLATE="C"
 
+# set LS_COLORS from the default dircolors database; TERM is overridden just for
+# dircolors because its TERM filter list does not include e.g. alacritty/kitty/foot
+if command -v dircolors >/dev/null; then
+    eval "$(TERM=xterm-256color dircolors -b)"
+fi
+
 alias ls='ls --color=auto --group-directories-first'
 alias grep='grep --color=auto'
 
